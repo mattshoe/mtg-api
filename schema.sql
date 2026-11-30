@@ -14,7 +14,7 @@
 -- ============================================================ cards
 CREATE TABLE cards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    owner TEXT,                 -- retired: the old owner name, read by nothing; dropped later
+    owner TEXT,                 -- the owner's users.slug, set from owner_id by trigger (0016)
     qty INTEGER, finish TEXT, foil_flag TEXT,
     scryfall_id TEXT, oracle_id TEXT,
     name TEXT, name_norm TEXT, face1 TEXT, face2 TEXT,
@@ -54,7 +54,7 @@ CREATE TABLE decks (
     id INTEGER PRIMARY KEY,
     slug TEXT UNIQUE,           -- retired: was the address, read by nothing; dropped later
     name TEXT,                  -- free text; two accounts may both have a Milly Moth
-    owner TEXT,                 -- retired: the old owner name, read by nothing; dropped later
+    owner TEXT,                 -- the owner's users.slug, set from owner_id by trigger (0016)
     format TEXT,                -- 'commander' | 'standard' | 'modern' | ...
     source_file TEXT,
     recorded_date TEXT,
@@ -433,3 +433,28 @@ CREATE TABLE github_releases (
   body        TEXT NOT NULL,
   fetched_at  TEXT NOT NULL
 );
+
+-- The owner name follows owner_id on every write (0016).
+CREATE TRIGGER decks_owner_name_on_insert AFTER INSERT ON decks
+WHEN NEW.owner_id IS NOT NULL
+BEGIN
+  UPDATE decks SET owner = (SELECT slug FROM users WHERE id = NEW.owner_id) WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER decks_owner_name_on_update AFTER UPDATE OF owner_id ON decks
+WHEN NEW.owner_id IS NOT NULL
+BEGIN
+  UPDATE decks SET owner = (SELECT slug FROM users WHERE id = NEW.owner_id) WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER cards_owner_name_on_insert AFTER INSERT ON cards
+WHEN NEW.owner_id IS NOT NULL
+BEGIN
+  UPDATE cards SET owner = (SELECT slug FROM users WHERE id = NEW.owner_id) WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER cards_owner_name_on_update AFTER UPDATE OF owner_id ON cards
+WHEN NEW.owner_id IS NOT NULL
+BEGIN
+  UPDATE cards SET owner = (SELECT slug FROM users WHERE id = NEW.owner_id) WHERE id = NEW.id;
+END;

@@ -33,6 +33,12 @@ function statements(sql) {
       continue;
     }
     if (c === ';') {
+      // A trigger body holds statements of its own; it ends at END.
+      if (/CREATE\s+TRIGGER/i.test(buf) && !/\bEND\s*$/i.test(buf.trim())) {
+        buf += c;
+        i += 1;
+        continue;
+      }
       if (buf.trim()) out.push(buf.trim());
       buf = '';
       i += 1;
