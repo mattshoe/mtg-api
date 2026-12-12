@@ -155,6 +155,9 @@ describe('what intake writes, and what shape it is', () => {
       name: text,
       // Matt's, because Matt's session made it: the id, not a name.
       owner_id: (value) => (value === 1 ? null : `${JSON.stringify(value)} is not account 1`),
+      // Account 1's slug, set from owner_id by 0016's trigger, so a
+      // filter on the name still finds what was added since #52.
+      owner: (value) => (value === 'm4tt0001' ? null : `${JSON.stringify(value)} is not account 1's slug, m4tt0001`),
       format: oneOf('commander', 'standard', 'modern', 'legacy', 'vintage', 'pauper', 'pioneer', 'brawl', 'historic', 'oathbreaker', 'other'),
       recorded_date: matching(DATE),
       colors: colourString,
@@ -174,7 +177,6 @@ describe('what intake writes, and what shape it is', () => {
       source_md: 'likewise: there is no markdown to keep',
       status: 'free prose on the imported decks; the wizard does not ask and must not guess',
       slug: 'retired: the address is `key` now, and a new deck leaves this empty',
-      owner: 'retired: the owner is `owner_id` now, and a new deck leaves this empty',
     };
 
     async function made(body = NEW) {
@@ -228,6 +230,9 @@ describe('what intake writes, and what shape it is', () => {
     const SHAPES = {
       id: wholeNumber(1),
       owner_id: (value) => (value === 1 ? null : `${JSON.stringify(value)} is not account 1`),
+      // Account 1's slug, set from owner_id by 0016's trigger, so a
+      // filter on the name still finds what was added since #52.
+      owner: (value) => (value === 'm4tt0001' ? null : `${JSON.stringify(value)} is not account 1's slug, m4tt0001`),
       qty: wholeNumber(1),
       finish: oneOf('nonfoil', 'foil', 'etched', 'glossy'),
       scryfall_id: matching(UUID),
@@ -301,7 +306,6 @@ describe('what intake writes, and what shape it is', () => {
       loyalty: 'not a planeswalker',
       defense: 'not a battle',
       foil_flag: "the finish column says it; this is the old import's word for the same thing",
-      owner: 'retired: the owner is `owner_id` now, and a new card leaves this empty',
     };
 
     async function added() {
