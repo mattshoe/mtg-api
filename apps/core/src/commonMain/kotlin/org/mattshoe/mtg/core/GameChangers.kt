@@ -10,7 +10,7 @@ package org.mattshoe.mtg.core
  *
  * Written down here rather than read from the collection, which only
  * holds the ones somebody owns. The list is Wizards', as Scryfall's
- * `is:gamechanger` gave it on 2026-10-14, one printing each so the row
+ * `is:gamechanger` gave it on 2026-10-14 and still gives it on 2026-12-12, one printing each so the row
  * and the carousel have art. When Wizards change it, this changes.
  *
  * As [DeckCard]s, so the page is grouped and ordered by exactly the

@@ -66,8 +66,10 @@ class BannedTest {
         listOf("Basking Broodscale", "Malevolent Rumble").forEach {
             assertTrue(it in modern, "$it was banned in Modern on 30 November 2026 and is not on its list: $modern")
         }
-        assertEquals("Banned in Modern", Banned.tag("Basking Broodscale")?.text, "the carousel does not call Basking Broodscale banned in Modern")
-        assertEquals("Banned in Pioneer", Banned.tag("Badgermole Cub")?.text, "the carousel does not call Badgermole Cub banned in Pioneer")
+        // Pauper banned it already; Modern joins it.
+        assertEquals("Banned in Modern and Pauper", Banned.tag("Basking Broodscale")?.text, "the carousel does not call Basking Broodscale banned in Modern")
+        // Standard banned it in August; Pioneer joins it.
+        assertEquals("Banned in Standard and Pioneer", Banned.tag("Badgermole Cub")?.text, "the carousel does not call Badgermole Cub banned in Pioneer")
         assertEquals(34, list("Pioneer").cards.size, "Pioneer bans 34 cards after 30 November 2026")
         assertEquals(54, list("Modern").cards.size, "Modern bans 54 cards after 30 November 2026")
     }

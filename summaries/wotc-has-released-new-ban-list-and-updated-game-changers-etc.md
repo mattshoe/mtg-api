@@ -1,0 +1,3 @@
+What was wrong: The banned cards lists were written in from Scryfall on 2026-10-14 and missed the 30 November 2026 Banned and Restricted announcement.
+Why: The lists live in the app, not the database, so a new announcement needs a code change.
+Fix: Pioneer gains Academic Dispute, Badgermole Cub, Monstrous Rage and Wildgrowth Walker and loses Amalia Benavides Aguirre. Modern gains Basking Broodscale and Malevolent Rumble. Checked against Scryfall on 2026-12-12 for every format and the Game Changers list, and against the announcement. Commander, Standard, Legacy, Vintage, Pauper and Game Changers did not change. Commander gets its own update on 14 December, which may change the Game Changers, and that is not out yet, so it is not in here.

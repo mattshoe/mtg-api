@@ -13,7 +13,7 @@ data class BanList(val format: String, val about: String, val cards: List<DeckCa
  * last because it is the odd one out, commons from any set.
  *
  * Written down here, like [GameChangers], as Scryfall's `banned:<format>`
- * gave them on 2026-10-14, one printing each so a row and the carousel
+ * gave them on 2026-12-12, after the 30 November announcement, one printing each so a row and the carousel
  * have art. Vintage's restricted list is not here: restricted is one
  * copy allowed, not none. When Wizards change a list, this changes.
  */
@@ -91,7 +91,7 @@ object Banned {
     /** Every row in the order the page draws them, so the carousel's next is the next row down. */
     val pageOrder: List<DeckCard> by lazy { lists.flatMap { it.cards } }
 
-    // One function per format, so no one method holds all 527 rows.
+    // One function per format, so no one method holds all 532 rows.
 
     private fun commander(): List<DeckCard> = listOf(
         ref("Adriana's Valor", "8bfd6889-90e2-49fe-bd30-7d850dc18db2", "Conspiracy", "W", "", "common", null, "cn2", "1"),
@@ -196,7 +196,8 @@ object Banned {
     )
 
     private fun pioneer(): List<DeckCard> = listOf(
-        ref("Amalia Benavides Aguirre", "9acf80a5-f2ca-45b4-aca8-fbc690e35401", "Legendary Creature — Vampire Scout", "BW", "{W}{B}", "rare", 4172, "lci", "221"),
+        ref("Academic Dispute", "4620cc3b-e401-4096-b310-fed080806344", "Instant", "R", "{R}", "uncommon", 18215, "stx", "91"),
+        ref("Badgermole Cub", "340c5799-4964-44dd-8c48-8f3f3aba5211", "Creature — Badger Mole", "G", "{1}{G}", "mythic", 1044, "tla", "167"),
         ref("Balustrade Spy", "24c852a5-4f38-464b-89b6-2100cf405ff5", "Creature — Vampire Rogue", "B", "{3}{B}", "common", 12922, "rvr", "66"),
         ref("Bloodstained Mire", "579743fe-f71e-4cb2-8629-d6b02ed1591d", "Land", "", "", "rare", 43, "mh3", "216"),
         ref("Cori-Steel Cutter", "490eb213-9ae2-4b45-abec-6f1dfc83792a", "Artifact — Equipment", "R", "{1}{R}", "rare", 4183, "tdm", "103"),
@@ -212,6 +213,7 @@ object Banned {
         ref("Kethis, the Hidden Hand", "fe28de73-76f3-4a9e-a020-dbe5921b9be5", "Legendary Creature — Elf Advisor", "BGW", "{W}{B}{G}", "mythic", 7507, "m20", "211"),
         ref("Leyline of Abundance", "c68e8342-78d2-4826-a287-64c371b97d19", "Enchantment", "G", "{2}{G}{G}", "rare", 3019, "m20", "179"),
         ref("Lurrus of the Dream-Den", "5ad36fb2-c44e-4085-ba0d-54277841ad3a", "Legendary Creature — Cat Nightmare", "BW", "{1}{W/B}{W/B}", "rare", 2858, "iko", "226"),
+        ref("Monstrous Rage", "eef5a0ae-5907-42c9-a097-3f973737e392", "Instant", "R", "{R}", "uncommon", 3350, "woe", "142"),
         ref("Nexus of Fate", "f0aacf61-be23-400e-8e3c-5584b44df449", "Instant", "U", "{5}{U}{U}", "mythic", 2311, "plst", "M19-306"),
         ref("Oko, Thief of Crowns", "3462a3d0-5552-49fa-9eb7-100960c55891", "Legendary Planeswalker — Oko", "GU", "{1}{G}{U}", "mythic", 2088, "eld", "197"),
         ref("Once Upon a Time", "4034e5ba-9974-43e3-bde7-8d9b4586c3a4", "Instant", "G", "{1}{G}", "rare", 8843, "eld", "169"),
@@ -224,6 +226,7 @@ object Banned {
         ref("Veil of Summer", "aa686c34-1c11-469f-93c2-f9891aea521f", "Instant", "G", "{G}", "uncommon", 528, "m20", "198"),
         ref("Walking Ballista", "5272436e-74f0-44c4-a291-ea8ebc3f1525", "Artifact Creature — Construct", "", "{X}{X}", "rare", 423, "2xm", "306"),
         ref("Wilderness Reclamation", "5e6c0cb4-f17d-48ae-9bbf-9498505a23b0", "Enchantment", "G", "{3}{G}", "uncommon", 955, "dsc", "205"),
+        ref("Wildgrowth Walker", "52e4c0f8-d5f0-4224-9974-190606911480", "Creature — Elemental", "G", "{1}{G}", "uncommon", 13314, "xln", "216"),
         ref("Windswept Heath", "bd1d13f7-fd38-4f0b-a8e0-1eac78668117", "Land", "", "", "rare", 45, "mh3", "235"),
         ref("Winota, Joiner of Forces", "5dd13a6c-23d3-44ce-a628-cb1c19d777c4", "Legendary Creature — Human Warrior", "RW", "{2}{R}{W}", "mythic", 4871, "iko", "216"),
         ref("Wooded Foothills", "4e11ea8a-f895-438d-a3b7-f070238e4161", "Land", "", "", "rare", 47, "mh3", "236"),
@@ -235,6 +238,7 @@ object Banned {
         ref("Arcum's Astrolabe", "c2462fdf-a594-47d0-8e10-b55901e350d9", "Snow Artifact", "", "{S}", "common", 8823, "mh1", "220"),
         ref("Birthing Pod", "b768efa2-e56b-4a7e-ace8-d673f10e0714", "Artifact", "G", "{3}{G/P}", "rare", 2059, "nph", "104"),
         ref("Blazing Shoal", "8b915daa-d239-4460-bd6b-e1327fdf7f51", "Instant — Arcane", "R", "{X}{R}{R}", "rare", 14365, "bok", "96"),
+        ref("Basking Broodscale", "5feba5d6-99a6-4e9b-8a7d-90d955868fc3", "Creature — Eldrazi Lizard", "G", "{1}{G}", "common", 2151, "mh3", "145"),
         ref("Bridge from Below", "3faaa657-8b02-41a9-8a99-31a223d2caa5", "Enchantment", "B", "{B}{B}{B}", "rare", 16252, "uma", "87"),
         ref("Chrome Mox", "f340cbf7-5bbe-45b9-a4bf-d1caa500ff93", "Artifact", "", "{0}", "mythic", 156, "2xm", "240"),
         ref("Cloudpost", "2f28ecdc-a4f0-4327-a78c-340be41555ee", "Land — Locus", "", "", "common", 5829, "mrd", "280"),
@@ -256,6 +260,7 @@ object Banned {
         ref("Krark-Clan Ironworks", "c60174d6-1f9d-4870-b3db-34d6fcb3f6ab", "Artifact", "", "{4}", "uncommon", 1322, "5dn", "134"),
         ref("Lotus Field", "ee5ac47c-e8b6-400e-b91e-a7cd0f952cf1", "Land", "", "", "rare", 865, "soc", "385"),
         ref("Lurrus of the Dream-Den", "5ad36fb2-c44e-4085-ba0d-54277841ad3a", "Legendary Creature — Cat Nightmare", "BW", "{1}{W/B}{W/B}", "rare", 2858, "iko", "226"),
+        ref("Malevolent Rumble", "a178cfe8-f9fa-4255-88d0-54a0bed079f5", "Sorcery", "G", "{1}{G}", "common", 2945, "mh3", "161"),
         ref("Mental Misstep", "61e9c6df-1c84-4eab-9076-a4feb6347c10", "Instant", "U", "{U/P}", "uncommon", 473, "nph", "38"),
         ref("Mycosynth Lattice", "94f89714-3b26-46a2-b9a8-3e664f391cd9", "Artifact", "", "{6}", "mythic", 2052, "bbd", "241"),
         ref("Mystic Sanctuary", "4cd86997-d7b9-4b5b-9488-11f5c679e4d3", "Land — Island", "U", "", "common", 175, "soc", "388"),
