@@ -83,4 +83,30 @@ class HarnessTest {
         assertTrue(cut[0].endsWith("('a; b')"), cut[0])
         assertTrue(cut[1].endsWith("('it''s; fine')"), cut[1])
     }
+
+    /**
+     * #207's migration 0016 put triggers into `schema.sql`, and a
+     * trigger's body holds statements of its own. Cut at the first `;`
+     * inside it, SQLite says "incomplete input" and every journey dies
+     * loading the schema. `test/setup.js` got the same fix in #207;
+     * this splitter did not, and the device suite went red on main.
+     */
+    @Test
+    fun aTriggerBodyStaysOneStatementAndTheSchemasTriggersFire() {
+        val cut = splitStatements(
+            """
+            CREATE TRIGGER t_ins AFTER INSERT ON t
+            BEGIN
+              UPDATE t SET b = 1 WHERE id = NEW.id;
+              UPDATE t SET c = 2 WHERE id = NEW.id;
+            END;
+            INSERT INTO t VALUES (1);
+            """.trimIndent(),
+        )
+        assertEquals(2, cut.size, "a trigger body was cut into pieces: $cut")
+        assertTrue(cut[0].endsWith("END"), "the trigger does not end at END: ${cut[0]}")
+        val owners = fake.rows("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE '%owner_name%'")
+            .first().first()?.toInt() ?: 0
+        assertTrue(owners > 0, "schema.sql's owner name triggers never loaded")
+    }
 }

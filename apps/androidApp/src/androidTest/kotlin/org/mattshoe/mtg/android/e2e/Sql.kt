@@ -16,6 +16,9 @@ package org.mattshoe.mtg.android.e2e
  * pair flips the state off and the opening quote of the next pair
  * flips it straight back on.
  */
+private val triggerBody = Regex("""CREATE\s+TRIGGER""", RegexOption.IGNORE_CASE)
+private val endsAtEnd = Regex("""\bEND$""", RegexOption.IGNORE_CASE)
+
 internal fun splitStatements(sql: String): List<String> {
     val out = mutableListOf<String>()
     val current = StringBuilder()
@@ -36,6 +39,8 @@ internal fun splitStatements(sql: String): List<String> {
             c == '-' && next == '-' -> { lineComment = true; i++ }
             c == '/' && next == '*' -> { blockComment = true; i++ }
             c == '\'' -> { quoted = true; current.append(c) }
+            // A trigger's body holds statements of its own; it ends at END.
+            c == ';' && triggerBody.containsMatchIn(current) && !endsAtEnd.containsMatchIn(current.trim()) -> current.append(c)
             c == ';' -> {
                 out.add(current.toString())
                 current.setLength(0)
