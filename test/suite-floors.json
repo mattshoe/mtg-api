@@ -1,8 +1,8 @@
 {
   "core": 2856,
   "screens": 861,
-  "device": 42,
+  "device": 43,
   "web": 729,
-  "worker": 1046,
+  "worker": 1051,
   "shell": 222
 }

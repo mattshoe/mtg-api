@@ -5,6 +5,7 @@ import releaseYml from '../.github/workflows/release.yml?raw';
 import gradleProperties from '../apps/gradle.properties?raw';
 import androidBuild from '../apps/androidApp/build.gradle.kts?raw';
 import floors from './suite-floors.json';
+import pkg from '../package.json';
 
 // Why a pull request takes as long as it does.
 //
@@ -115,5 +116,29 @@ describe('the release workflow', () => {
       .toMatch(/name=\$\(node scripts\/next-version\.mjs\)/);
     expect(version.run, 'the version name is still read out of build.gradle.kts')
       .not.toMatch(/build\.gradle\.kts/);
+  });
+});
+
+// One workerd runtime per test file, every one started at once:
+// `@cloudflare/vitest-pool-workers` ignores `maxWorkers` for that. Each
+// runtime opens about 330 loopback connections while it starts, which
+// is roughly 16,500 for the whole suite in a few seconds, and macOS
+// has 16,384 ephemeral ports (49152 to 65535), each held 30 seconds in
+// TIME_WAIT. On 2026-12-12 the suite failed four runs in a row with
+// "connect EADDRNOTAVAIL" before a single test reported, and every
+// failed run left fifty orphaned workerd processes behind. One shard
+// of a quarter of the files measured 4,296 sockets in 11 seconds.
+describe('the worker suite', () => {
+  it('runs in sequential shards, so no run starts more runtimes than the machine has ports for', () => {
+    const raw = pkg.scripts['test:raw'];
+    const shards = [...raw.matchAll(/vitest run[^&|;]*?--shard=(\d+)\/(\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    expect(shards.length, `test:raw runs the whole worker suite in one go, every runtime at once: ${raw}`).toBeGreaterThan(0);
+    const total = shards[0][1];
+    expect(total, `only ${total} shards, about ${Math.round(16500 / total)} connections each`).toBeGreaterThanOrEqual(8);
+    expect(shards.map(([n]) => n), 'a shard is missing or run twice, so some files never run')
+      .toEqual([...Array(total)].map((_, i) => i + 1));
+    expect(raw, 'the shards run together rather than one after another').not.toMatch(/ & /);
+    const reports = [...raw.matchAll(/--outputFile\.junit=(\S+)/g)].map((m) => m[1]).filter((f) => f.includes('test-results/worker'));
+    expect(new Set(reports).size, `shards overwrite each other's junit report, so the floor counts one shard: ${reports}`).toBe(total);
   });
 });

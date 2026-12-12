@@ -1,0 +1,1 @@
+The banned cards lists follow the 30 November 2026 announcement, phone and website. Pioneer now bans Academic Dispute, Badgermole Cub, Monstrous Rage and Wildgrowth Walker, and Amalia Benavides Aguirre is legal again. Modern now bans Basking Broodscale and Malevolent Rumble. The carousel tags those cards banned.
