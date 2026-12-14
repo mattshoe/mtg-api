@@ -67,7 +67,7 @@ class GameChangersOnATabletTest {
             "$on the list is not centred: ${list.left - page.left}px on the left, ${page.right - list.right}px on the right",
         )
         val rows = all(".gc-list .deck-line")
-        assertEquals(53, rows.size, "$on the page does not list the 53 game changers")
+        assertEquals(59, rows.size, "$on the page does not list the 59 game changers")
 
         rows.first { it.textContent.orEmpty().contains("Cyclonic Rift") }.click()
         settle(s.window)

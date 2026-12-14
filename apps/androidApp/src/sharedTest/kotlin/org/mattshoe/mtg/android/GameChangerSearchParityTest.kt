@@ -93,7 +93,7 @@ class GameChangerSearchParityTest {
         val heads = listOf("Creatures", "Planeswalkers", "Instants", "Sorceries", "Artifacts", "Enchantments", "Lands")
             .filter { rule.onAllNodes(hasTestTag("group-head-$it")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf("Instants", "Sorceries"), heads, "a section with no tutor in it is still on the page")
-        assertEquals(listOf("5 of 53 cards"), texts("gc-search-count"), "nothing says how many were found")
+        assertEquals(listOf("5 of 59 cards"), texts("gc-search-count"), "nothing says how many were found")
 
         val bar = rule.onNodeWithTag("gc-search").getUnclippedBoundsInRoot()
         val first = rule.onNodeWithTag("group-head-Instants").getUnclippedBoundsInRoot()
@@ -117,7 +117,7 @@ class GameChangerSearchParityTest {
         assertEquals(listOf("No game changer is called \"sol ring\"."), texts("gc-search-none"))
         assertTrue(rowNames().isEmpty(), "rows are left under a search that found nothing: ${rowNames()}")
         search("")
-        assertEquals(53, rowNames().size, "clearing the search did not bring back every game changer")
+        assertEquals(59, rowNames().size, "clearing the search did not bring back every game changer")
         assertTrue(texts("gc-search-count").isEmpty(), "a count is left over a list nobody searched")
     }
 }

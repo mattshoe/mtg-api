@@ -2,6 +2,7 @@ package org.mattshoe.mtg.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -34,7 +35,7 @@ class GameChangersTest {
     @Test
     fun theListIsEveryGameChangerOnceEachWithItsArt() {
         val names = GameChangers.pageOrder.map { it.name }
-        assertEquals(53, names.size, "the list is not the 53 game changers: $names")
+        assertEquals(59, names.size, "the list is not the 59 game changers: $names")
         assertEquals(names.size, names.toSet().size, "a card is listed twice: $names")
         listOf("Rhystic Study", "The One Ring", "Cyclonic Rift", "Demonic Tutor", "Gaea's Cradle").forEach {
             assertTrue(it in names, "$it is missing from the game changers")
@@ -70,12 +71,71 @@ class GameChangersTest {
         val s = onThePage.peekGameChanger(study)
         assertTrue(Overlay.CARD_PEEK in s.overlays, "tapping Rhystic Study opened no carousel")
         assertEquals("Rhystic Study", s.peeked?.title, "the carousel is not on the card that was tapped")
-        assertEquals("${at + 1} of 53", s.peekPlace)
+        assertEquals("${at + 1} of 59", s.peekPlace)
         assertEquals(study.scryfallId, s.peeked?.scryfallId, "the carousel draws a different printing from the row")
 
         val next = s.peekTo(at + 1)
         assertEquals(GameChangers.pageOrder[at + 1].name, next.peeked?.title, "a swipe does not reach the next card down the page")
-        assertEquals("53 of 53", s.peekTo(99).peekPlace, "the carousel runs past the end of the list")
+        assertEquals("59 of 59", s.peekTo(99).peekPlace, "the carousel runs past the end of the list")
+    }
+
+    /**
+     * Wizards' Commander Brackets update of 14 December 2026. Matt: "the
+     * Commander ban list and Game Changers have had a major update".
+     * Griselbrand and Sylvan Primordial came off the ban list and onto
+     * this one, with eight more, and four came off.
+     */
+    @Test
+    fun theDecember2026UpdateAddsTenAndTakesFourOff() {
+        val names = GameChangers.pageOrder.map { it.name }
+        listOf(
+            "Griselbrand", "Sylvan Primordial", "Entomb", "Demonic Consultation", "Tainted Pact",
+            "Displacer Kitten", "Mana Drain", "Mox Opal", "Mox Amber", "Gemstone Caverns",
+        ).forEach {
+            assertTrue(it in names, "$it became a Game Changer on 14 December 2026 and is not on the list: $names")
+            assertTrue(GameChangers.isOne(it), "$it is not marked a Game Changer in a deck or a carousel")
+        }
+        listOf("Biorhythm", "Coalition Victory", "Consecrated Sphinx", "Panoptic Mirror").forEach {
+            assertTrue(it !in names, "$it stopped being a Game Changer on 14 December 2026 and is still on the list")
+            assertFalse(GameChangers.isOne(it), "$it is still marked a Game Changer")
+        }
+    }
+
+    /**
+     * The same update sorted every Game Changer into one of five
+     * categories, and bracket 3 now turns away the Permanent Fast Mana
+     * ones, so a card has to say which it is.
+     */
+    @Test
+    fun everyGameChangerIsInOneOfWizardsFiveCategories() {
+        assertEquals(
+            listOf("Disruption", "Tutors", "Resource Advantage", "Permanent Fast Mana", "Combo Pieces"),
+            GameChangerKind.entries.map { it.title },
+        )
+        fun inKind(kind: GameChangerKind) = GameChangers.pageOrder.filter { GameChangers.kindOf(it.name) == kind }.map { it.name }.sorted()
+        assertEquals(
+            listOf(
+                "Ancient Tomb", "Chrome Mox", "Gaea's Cradle", "Gemstone Caverns", "Grim Monolith", "Lion's Eye Diamond",
+                "Mana Vault", "Mishra's Workshop", "Mox Amber", "Mox Diamond", "Mox Opal", "Serra's Sanctum",
+            ),
+            inKind(GameChangerKind.FAST_MANA),
+            "the Permanent Fast Mana Game Changers are not Wizards' twelve",
+        )
+        assertEquals(listOf("Ad Nauseam", "Displacer Kitten", "Thassa's Oracle", "Underworld Breach"), inKind(GameChangerKind.COMBO))
+        assertEquals(15, inKind(GameChangerKind.TUTOR).size, "the tutors are not Wizards' fifteen: ${inKind(GameChangerKind.TUTOR)}")
+        assertEquals(11, inKind(GameChangerKind.RESOURCE).size, "resource advantage is not Wizards' eleven: ${inKind(GameChangerKind.RESOURCE)}")
+        assertEquals(17, inKind(GameChangerKind.DISRUPTION).size, "disruption is not Wizards' seventeen: ${inKind(GameChangerKind.DISRUPTION)}")
+        assertEquals(GameChangerKind.DISRUPTION, GameChangers.kindOf("Tergrid, God of Fright // Tergrid's Lantern"), "a two-faced card has no category")
+        assertNull(GameChangers.kindOf("Sol Ring"), "Sol Ring has a Game Changer category")
+    }
+
+    @Test
+    fun theCarouselSaysWhichCategoryAGameChangerIsIn() {
+        val tags = assertNotNull(onThePage.peekGameChanger(card("Mox Opal")).peeked).tags.map { it.text }
+        assertTrue("Permanent Fast Mana" in tags, "the carousel does not call Mox Opal permanent fast mana: $tags")
+        val inADeck = AppState().copy(decks = AppState().decks.opened("abcd1234", listOf(DeckCard("Entomb", 1, null, 1, "entomb", "Instant", "11111111-2222-3333-4444-555555555555"))))
+            .peekAt(0, PeekOf.DECK).peeked
+        assertTrue("Tutors" in assertNotNull(inADeck, "a deck's carousel opened on nothing").tags.map { it.text }, "a deck's carousel does not call Entomb a tutor: ${inADeck.tags}")
     }
 
     @Test
@@ -98,7 +158,7 @@ class GameChangersTest {
         val deck = listOf(DeckCard("Sol Ring", 1, null, 1, "sol ring", "Artifact", "11111111-2222-3333-4444-555555555555"))
         val s = onThePage.copy(decks = onThePage.decks.opened("abcd1234", deck)).peekGameChanger(card("Mana Vault"))
         assertEquals("Mana Vault", s.peeked?.title, "the carousel is over the deck left loaded, not the game changers")
-        assertEquals(53, s.peekRun.size)
+        assertEquals(59, s.peekRun.size)
     }
 }
 
@@ -153,8 +213,8 @@ class GameChangerSearchTest {
 
     @Test
     fun theWordsAboveTheListSayHowManyWereFound() {
-        assertEquals("1 of 53 cards", GameChangers.count(1))
-        assertEquals("5 of 53 cards", GameChangers.count(5))
+        assertEquals("1 of 59 cards", GameChangers.count(1))
+        assertEquals("5 of 59 cards", GameChangers.count(5))
     }
 
     @Test

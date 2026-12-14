@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -100,6 +101,13 @@ class BracketsParityTest {
             "tapping bracket 3 did not open its rules",
         )
         assertTrue(rules(3).first().endsWith("Up to three"), "bracket 3 does not say up to three Game Changers")
+        // Wizards' update of 14 December 2026: bracket 3 is Clash, with
+        // no fast-mana Game Changers and no two-card combos at all.
+        assertEquals("✕ Fast mana: None", rules(3).getOrNull(1), "bracket 3 does not turn away fast mana: ${rules(3)}")
+        assertEquals("✕ Two-card combos: None", rules(3).getOrNull(2), "bracket 3 still allows late combos: ${rules(3)}")
+        listOf("Exhibition", "Battlecruiser", "Clash", "High-Power", "Unlimited").forEach {
+            assertTrue(rule.onAllNodes(hasText(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), "no bracket is called $it")
+        }
         assertTrue(card(4).top > fourBefore + 100.dp, "bracket 3 opened without pushing bracket 4 down: $fourBefore to ${card(4).top}")
         val others = listOf(1, 2, 4, 5).filter { rules(it).isNotEmpty() }
         assertTrue(others.isEmpty(), "opening bracket 3 opened others too: $others")

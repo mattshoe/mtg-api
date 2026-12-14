@@ -95,7 +95,7 @@ class GameChangersParityTest {
         assertEquals(tops.sorted(), tops, "the sections are not in a deck list's order: ${groups.zip(tops)}")
 
         val names = rowNames()
-        assertEquals(53, names.size, "the page does not list the 53 game changers: $names")
+        assertEquals(59, names.size, "the page does not list the 59 game changers: $names")
         assertEquals(GameChangers.pageOrder.map { it.shown }, names, "the rows are not in the page order the carousel swipes through")
         val rows = rule.onAllNodes(hasTestTag("gc-row"))
         val first = rows[0].getUnclippedBoundsInRoot()
@@ -118,7 +118,12 @@ class GameChangersParityTest {
         assertEquals(PeekOf.GAME_CHANGERS, held.value.peek.of)
         rule.onNodeWithTag("carousel-sheet").assertExists("the carousel is not drawn")
         val at = GameChangers.pageOrder.indexOfFirst { it.name == "Rhystic Study" }
-        assertEquals("${at + 1} of 53", said("carousel-place"))
+        assertEquals("${at + 1} of 59", said("carousel-place"))
+        // Wizards' category for it, from the update of 14 December 2026.
+        assertTrue(
+            rule.onAllNodes(hasText("Resource Advantage"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+            "the carousel does not say Rhystic Study is a Resource Advantage Game Changer",
+        )
         assertTrue(
             rule.onAllNodes(hasText("Rhystic Study")).fetchSemanticsNodes().size >= 2,
             "the carousel does not name the card",
