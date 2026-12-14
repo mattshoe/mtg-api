@@ -1,5 +1,7 @@
 package org.mattshoe.mtg.core
 
+enum class GameChangerKind(val title: String) { DISRUPTION(""), TUTOR(""), RESOURCE(""), FAST_MANA(""), COMBO("") }
+
 /**
  * Commander's Game Changers: the cards that lift a deck out of the
  * lower brackets on their own.
@@ -40,6 +42,8 @@ object GameChangers {
     fun isOne(name: String): Boolean = front(name) in names
 
     private fun front(name: String): String = name.substringBefore(" // ").trim().lowercase()
+
+    fun kindOf(name: String): GameChangerKind? = null
 
     private val names: Set<String> by lazy { cards.map { front(it.name) }.toSet() }
 

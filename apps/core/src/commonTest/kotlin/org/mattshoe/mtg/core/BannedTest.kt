@@ -44,6 +44,26 @@ class BannedTest {
     }
 
     /**
+     * Wizards' Commander announcement of 14 December 2026. Matt: "the
+     * Commander ban list and Game Changers have had a major update".
+     * Griselbrand and Sylvan Primordial are unbanned, and nothing is
+     * banned. Both are Game Changers now.
+     */
+    @Test
+    fun theDecember2026CommanderAnnouncementUnbansGriselbrandAndSylvanPrimordial() {
+        val commander = list("Commander").cards.map { it.name }
+        listOf("Griselbrand", "Sylvan Primordial").forEach {
+            assertTrue(it !in commander, "$it was unbanned in Commander on 14 December 2026 and is still on its list")
+            assertNull(Banned.tag(it), "the carousel still calls $it banned: ${Banned.tag(it)?.text}")
+        }
+        assertEquals(81, commander.size, "Commander bans 81 cards after 14 December 2026")
+        // Talked about in the same announcement and left banned.
+        listOf("Iona, Shield of Emeria", "Sundering Titan", "Jeweled Lotus").forEach {
+            assertTrue(it in commander, "$it is still banned in Commander and is missing from its list")
+        }
+    }
+
+    /**
      * Wizards' Banned and Restricted announcement of 30 November 2026.
      * Matt: "WotC has released new ban list and updated game changers etc
      * etc please go find these updates and ensure the app reflects those
