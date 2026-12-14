@@ -74,7 +74,7 @@ class GameChangersOnATabletTest {
         val right = page.right - list.right
         assertTrue((left - right).value in -4f..4f, "$on the list is not centred: $left on the left, $right on the right")
         assertTrue(list.right <= size.width, "$on the list runs off the side: ${list.right}")
-        assertEquals(53, rule.onAllNodes(hasTestTag("gc-row")).fetchSemanticsNodes().size, "$on the page does not list the 53")
+        assertEquals(59, rule.onAllNodes(hasTestTag("gc-row")).fetchSemanticsNodes().size, "$on the page does not list the 59")
 
         rule.onAllNodes(hasTestTag("gc-row") and hasText("Cyclonic Rift"))[0].performScrollTo().performClick()
         rule.waitForIdle()

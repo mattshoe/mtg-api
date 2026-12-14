@@ -112,7 +112,14 @@ class BracketsPageTest {
         assertEquals(Brackets.all[2].rules.map { it.topic }, rules.map { text(it, ".bracket-rule-topic") }, "bracket 3 does not list its rules")
         assertEquals("Up to three", text(rules[0], ".bracket-rule-short"), "bracket 3 does not say up to three Game Changers")
         assertEquals("~", text(rules[0], ".bracket-mark"), "a limit is not marked as a limit")
-        assertEquals("✕", text(rules[2], ".bracket-mark"), "no mass land denial is not marked as a no")
+        assertEquals("✕", text(rules[3], ".bracket-mark"), "no mass land denial is not marked as a no")
+        // Wizards' update of 14 December 2026: bracket 3 is Clash, with
+        // no fast-mana Game Changers and no two-card combos at all.
+        assertEquals("Clash", text(three, ".bracket-name"), "bracket 3 is not called Clash")
+        assertEquals(listOf("Fast mana", "None", "✕"), listOf(".bracket-rule-topic", ".bracket-rule-short", ".bracket-mark").map { text(rules[1], it) }, "bracket 3 does not turn away fast mana")
+        assertTrue("Permanent Fast Mana" in text(rules[1], ".bracket-rule-detail"), "bracket 3 does not name the category it turns away")
+        assertEquals(listOf("Two-card combos", "None", "✕"), listOf(".bracket-rule-topic", ".bracket-rule-short", ".bracket-mark").map { text(rules[2], it) }, "bracket 3 still allows late combos")
+        assertEquals(listOf("Exhibition", "Battlecruiser", "Clash", "High-Power", "Unlimited"), frame.all(".bracket-list .bracket-name").map { it.textContent?.trim() }, "the brackets do not have their December 2026 names")
         assertEquals(Brackets.all[2].games, text(three, ".bracket-games"))
         val wide = rules.filter { it.getBoundingClientRect().right > frame.getBoundingClientRect().right + 0.5 }
         assertTrue(wide.isEmpty(), "rules run off a 400px screen: ${wide.map { it.textContent }}")

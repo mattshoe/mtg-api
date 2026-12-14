@@ -100,7 +100,7 @@ class GameChangerSearchPageTest {
             "searching tutor did not leave the tutors",
         )
         assertEquals(listOf("Instants", "Sorceries"), page.all(".gc-list .panel-head h2").map { it.textContent.orEmpty() })
-        assertEquals("5 of 53 cards", page.all(".gc-search-count").singleOrNull()?.textContent?.trim(), "nothing says how many were found")
+        assertEquals("5 of 59 cards", page.all(".gc-search-count").singleOrNull()?.textContent?.trim(), "nothing says how many were found")
 
         val bar = page.all("input.gc-search").single().getBoundingClientRect()
         val first = page.all(".gc-list .panel").first().getBoundingClientRect()
@@ -128,7 +128,7 @@ class GameChangerSearchPageTest {
         assertEquals("No game changer is called \"sol ring\".", page.all(".gc-search-none").singleOrNull()?.textContent?.trim())
         assertTrue(page.names().isEmpty(), "rows are left under a search that found nothing: ${page.names()}")
         page.search("")
-        assertEquals(53, page.names().size, "clearing the search did not bring back every game changer")
+        assertEquals(59, page.names().size, "clearing the search did not bring back every game changer")
         assertTrue(page.all(".gc-search-count").isEmpty(), "a count is left over a list nobody searched")
     }
 }

@@ -104,7 +104,7 @@ class GameChangersPageTest {
             "the list is not sectioned the way a deck is",
         )
         val rows = frame.rows()
-        assertEquals(53, rows.size, "the page does not list the 53 game changers")
+        assertEquals(59, rows.size, "the page does not list the 59 game changers")
         assertEquals("Braids, Cabal Minion", frame.nameOf(rows.first()))
         assertEquals("The Tabernacle at Pendrell Vale", frame.nameOf(rows.last()))
 
@@ -134,9 +134,11 @@ class GameChangersPageTest {
         assertTrue(sheet.getBoundingClientRect().height > 0.0, "the carousel's sheet has no height")
         assertEquals("Rhystic Study", sheet.all(".peek-name").single().textContent)
         val at = GameChangers.pageOrder.indexOfFirst { it.name == "Rhystic Study" }
-        assertEquals("${at + 1} of 53", sheet.all(".peek-place").single().textContent)
+        assertEquals("${at + 1} of 59", sheet.all(".peek-place").single().textContent)
         val tags = sheet.all(".peek-tags .tag").map { it.textContent.orEmpty() }
         assertTrue("EDHREC #46 of all cards" in tags, "the carousel does not say how played it is: $tags")
-        assertTrue(frame.all(".peek-card").size == 53, "the rail does not hold every game changer: ${frame.all(".peek-card").size}")
+        // Wizards' category for it, from the update of 14 December 2026.
+        assertTrue("Resource Advantage" in tags, "the carousel does not say Rhystic Study is a Resource Advantage Game Changer: $tags")
+        assertTrue(frame.all(".peek-card").size == 59, "the rail does not hold every game changer: ${frame.all(".peek-card").size}")
     }
 }
