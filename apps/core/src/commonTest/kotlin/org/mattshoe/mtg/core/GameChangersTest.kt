@@ -35,7 +35,7 @@ class GameChangersTest {
     @Test
     fun theListIsEveryGameChangerOnceEachWithItsArt() {
         val names = GameChangers.pageOrder.map { it.name }
-        assertEquals(53, names.size, "the list is not the 53 game changers: $names")
+        assertEquals(59, names.size, "the list is not the 59 game changers: $names")
         assertEquals(names.size, names.toSet().size, "a card is listed twice: $names")
         listOf("Rhystic Study", "The One Ring", "Cyclonic Rift", "Demonic Tutor", "Gaea's Cradle").forEach {
             assertTrue(it in names, "$it is missing from the game changers")

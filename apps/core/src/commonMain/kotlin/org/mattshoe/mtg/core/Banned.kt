@@ -13,7 +13,7 @@ data class BanList(val format: String, val about: String, val cards: List<DeckCa
  * last because it is the odd one out, commons from any set.
  *
  * Written down here, like [GameChangers], as Scryfall's `banned:<format>`
- * gave them on 2026-12-12, after the 30 November announcement, one printing each so a row and the carousel
+ * gave them on 2026-12-12, after the 30 November announcement, less Commander's two unbans of 14 December 2026, one printing each so a row and the carousel
  * have art. Vintage's restricted list is not here: restricted is one
  * copy allowed, not none. When Wizards change a list, this changes.
  */
@@ -91,7 +91,7 @@ object Banned {
     /** Every row in the order the page draws them, so the carousel's next is the next row down. */
     val pageOrder: List<DeckCard> by lazy { lists.flatMap { it.cards } }
 
-    // One function per format, so no one method holds all 532 rows.
+    // One function per format, so no one method holds all 530 rows.
 
     private fun commander(): List<DeckCard> = listOf(
         ref("Adriana's Valor", "8bfd6889-90e2-49fe-bd30-7d850dc18db2", "Conspiracy", "W", "", "common", null, "cn2", "1"),
@@ -121,7 +121,6 @@ object Banned {
         ref("Fastbond", "daf43523-558c-4701-9fa3-5d1ceb82a006", "Enchantment", "G", "{G}", "mythic", null, "vma", "209"),
         ref("Flash", "d31459c2-9656-4e9a-bb72-71a910e8570b", "Instant", "U", "{1}{U}", "rare", null, "a25", "57"),
         ref("Golos, Tireless Pilgrim", "1fa48620-4c3d-4f75-be1f-c12c4aa59f51", "Legendary Artifact Creature — Scout", "BGRUW", "{5}", "rare", null, "m20", "226"),
-        ref("Griselbrand", "4069e510-f3f3-4668-9f13-3546fa9bc7c3", "Legendary Creature — Demon", "B", "{4}{B}{B}{B}{B}", "mythic", null, "inr", "115"),
         ref("Hired Heist", "d3914468-d769-4fe3-ae18-0caee9eb1502", "Conspiracy", "U", "", "common", null, "cn2", "5"),
         ref("Hold the Perimeter", "00717f7c-0778-4a02-b6c0-b3c3f07e75a9", "Conspiracy", "", "", "rare", null, "cn2", "6"),
         ref("Hullbreacher", "4df8aabc-7fcb-4b7b-980b-18f499e6c170", "Creature — Merfolk Pirate", "U", "{2}{U}", "rare", null, "cmr", "74"),
@@ -164,7 +163,6 @@ object Banned {
         ref("Stone-Throwing Devils", "d1c387dd-1347-4443-91ce-b71f7ccdceba", "Creature — Devil", "B", "{B}", "common", null, "arn", "33"),
         ref("Summoner's Bond", "c4f16145-1ace-48a9-bd98-b0aea3e4bf62", "Conspiracy", "", "", "uncommon", null, "cn2", "11"),
         ref("Sundering Titan", "a2ebb5d3-72b1-411d-8c90-83dac5b37898", "Artifact Creature — Golem", "", "{8}", "rare", null, "2xm", "292"),
-        ref("Sylvan Primordial", "0483c869-38dc-4b0b-82f3-dd08a1ab985f", "Creature — Avatar", "G", "{5}{G}{G}", "rare", null, "gtc", "136"),
         ref("Tempest Efreet", "c2ea6dfe-64d6-451a-bd34-31546996e711", "Creature — Efreet", "R", "{1}{R}{R}{R}", "rare", null, "4ed", "225"),
         ref("Time Vault", "c367ffc1-8084-45a1-87d5-22183604d1cb", "Artifact", "", "{2}", "mythic", null, "vma", "287"),
         ref("Time Walk", "70901356-3266-4bd9-aacc-f06c27271de5", "Sorcery", "U", "{1}{U}", "bonus", null, "vma", "2"),
