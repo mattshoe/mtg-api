@@ -65,6 +65,63 @@ class FetchSyncTest {
         assertEquals("2 Sol Ring", s.editing, "the edit being typed was thrown away")
     }
 
+    /** The account's lists read once, the way a running app holds them. */
+    private fun read(vararg lists: SavedFetch) = FetchListState().adopted(lists.toList(), merge = false)
+
+    /**
+     * Matt: "I DON'T SEE YOUR UPDATES TO THE LIST ON MY ANDROID APP".
+     * The phone read the account's lists once, at launch, and every
+     * tick after that sent its own copy of ALL of them back, over
+     * whatever the laptop had saved since. So a read after the first
+     * is a merge: a list changed here and not sent yet is this
+     * device's, and every other list is the account's.
+     */
+    @Test
+    fun aTickNotSentYetSurvivesTheNextRead() {
+        val here = read(saved("a", "Alela")).open("a").tick("Counterspell")
+        val s = here.adopted(listOf(saved("a", "Alela")), merge = false)
+        assertEquals(setOf("Counterspell"), s.saved.single().ticked,
+            "a tick made here was thrown away by a read that landed before it was sent")
+        assertEquals(setOf("Counterspell"), s.ticked, "the tick left the page")
+    }
+
+    @Test
+    fun aListChangedElsewhereArrivesBesideAChangeMadeHere() {
+        val here = read(saved("a", "Alela"), saved("b", "Bulk")).open("a").tick("Counterspell")
+        val theirs = listOf(saved("a", "Alela"), saved("b", "Bulk").copy(list = "1 Sol Ring"))
+        val s = here.adopted(theirs, merge = false)
+        assertEquals("1 Sol Ring", s.saved.first { it.id == "b" }.list,
+            "a list changed on the laptop did not arrive, so this device's older copy is what gets sent back")
+        assertEquals(setOf("Counterspell"), s.saved.first { it.id == "a" }.ticked,
+            "the tick made here was lost to the account's older copy")
+    }
+
+    @Test
+    fun aListMadeElsewhereArrivesAndOneMadeHereIsKept() {
+        val here = read(saved("a", "Alela")).let { it.copy(saved = listOf(saved("n", "New here")) + it.saved) }
+        val s = here.adopted(listOf(saved("a", "Alela"), saved("m", "From the laptop")), merge = false)
+        assertEquals(setOf("New here", "Alela", "From the laptop"), s.saved.map { it.title }.toSet(),
+            "a list saved here and not sent yet was lost, or the laptop's never arrived")
+    }
+
+    @Test
+    fun aListDeletedHereStaysDeletedAndOneDeletedElsewhereGoes() {
+        val here = read(saved("a", "Alela"), saved("b", "Bulk"), saved("c", "Cube")).delete("a")
+        val s = here.adopted(listOf(saved("a", "Alela"), saved("b", "Bulk")), merge = false)
+        assertEquals(listOf("Bulk"), s.saved.map { it.title },
+            "a list deleted here came back from the account, or one deleted elsewhere stayed")
+    }
+
+    @Test
+    fun aReadLeavesNothingToSendUntilSomethingChangesHere() {
+        val s = read(saved("a", "Alela"))
+        assertFalse(s.unsent, "the lists just read would be sent straight back")
+        assertFalse(s.cleared().unsent, "clearing the page made every list look unsent")
+        assertTrue(s.open("a").tick("Counterspell").unsent, "a tick was not something to send")
+        assertFalse(FetchListState(saved = listOf(saved("a", "Alela"))).unsent,
+            "lists the account has not been read for would be sent over it")
+    }
+
     @Test
     fun itIsSyncedOnlyOnceTheAccountHasAnswered() {
         val before = FetchListState()

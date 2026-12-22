@@ -51,7 +51,6 @@ import org.mattshoe.mtg.core.DisassembleState
 import org.mattshoe.mtg.core.EntryHistory
 import org.mattshoe.mtg.core.FetchList
 import org.mattshoe.mtg.core.FetchListState
-import org.mattshoe.mtg.core.SavedFetch
 import org.mattshoe.mtg.core.fetchListsFailedToLoad
 import org.mattshoe.mtg.core.fetchListsFailedToSave
 import org.mattshoe.mtg.core.findingFetch
@@ -132,11 +131,13 @@ class MainActivity : ComponentActivity() {
             if (value.fetch.current != model.app.fetch.current) FetchListState.keep(store, value.fetch.current)
             // And the account's copy, so the website has them too — once
             // the account's lists have been read, never before.
-            val sendLists = value.fetch.synced && value.admin.signedIn && value.fetch.saved != model.app.fetch.saved
+            // And only a change made here: lists that have just been read
+            // are not sent straight back. See `FetchListState.unsent`.
+            val sendLists = value.admin.signedIn && value.fetch.unsent && value.fetch.saved != model.app.fetch.saved
             // Every write, so a pull lets go of its spinner the moment
             // its page's fetch lands, whichever coroutine landed it.
             model.app = value.settled()
-            if (sendLists) sendFetchLists(value.fetch.saved)
+            if (sendLists) sendFetchLists()
             // Every write, so whichever path put a commander on screen —
             // its page, the carousel, a link — asks for its rank.
             model.app.commanderRankWanted?.let { askCommanderRank(it) }
@@ -203,6 +204,17 @@ class MainActivity : ComponentActivity() {
      * only reads `intent` in `onCreate` follows the first link of a
      * session and silently ignores every one after it.
      */
+    /**
+     * Back at the front: the account's Fetch lists are read again, so
+     * one saved on the laptop while the phone was in a pocket is there.
+     * Nothing happens before the account is known; `restoreAccount`
+     * reads them then.
+     */
+    override fun onResume() {
+        super.onResume()
+        syncFetchLists()
+    }
+
     override fun onNewIntent(incoming: Intent) {
         super.onNewIntent(incoming)
         // So `intent` is the new one for anything that reads it later.
@@ -405,12 +417,19 @@ class MainActivity : ComponentActivity() {
      * Every saved list to the account, after a change. A tick is a
      * change, so a run of them is one send: each cancels the one before.
      */
-    private fun sendFetchLists(lists: List<SavedFetch>) {
+    private fun sendFetchLists() {
         fetchSendJob?.cancel()
         fetchSendJob = scope.launch {
             delay(FetchListState.SEND_MS)
             try {
-                api.saveFetchLists(token(), lists)
+                // Read first, and send the account's lists with this
+                // phone's changes laid over them. The lists go as one
+                // set, so sending the phone's copy of all of them wrote
+                // its older copy of a list over one saved elsewhere
+                // since. See `FetchListState.adopted`.
+                val merged = app.fetch.adopted(api.fetchLists(token()), merge = false).saved
+                api.saveFetchLists(token(), merged)
+                app = app.copy(fetch = app.fetch.adopted(merged, merge = false))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -774,8 +793,11 @@ class MainActivity : ComponentActivity() {
      * forgetting this cannot leak a row.
      */
     private fun loadFor(s: AppState) {
-        // The account's lists did not load before: the Fetch screen asks again.
-        if (s.view == View.FETCH && !s.fetch.synced) syncFetchLists()
+        // Every visit to Fetch reads the account's lists again. It used
+        // to ask only when the first read had failed, so a list saved
+        // on the laptop never reached a phone that was already open.
+        // Matt: "I DON'T SEE YOUR UPDATES TO THE LIST ON MY ANDROID APP".
+        if (s.view == View.FETCH) syncFetchLists()
         if (!s.collectionKnown && s.view in View.COLLECTION) return
         when (s.view) {
             View.LIBRARY -> {

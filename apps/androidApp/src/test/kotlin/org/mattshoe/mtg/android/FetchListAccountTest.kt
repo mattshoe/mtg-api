@@ -69,8 +69,18 @@ class FetchListAccountTest {
         controllers.clear()
     }
 
-    private fun saved(id: String, title: String) =
-        """{"id":"$id","title":"$title","at":"2026-10-17T00:00:00Z","list":"1 Counterspell","result":null,"ticked":[]}"""
+    private fun saved(id: String, title: String, list: String = "1 Counterspell") =
+        """{"id":"$id","title":"$title","at":"2026-10-17T00:00:00Z","list":"$list","result":null,"ticked":[]}"""
+
+    /** Long enough for a send that was going to happen to have happened. */
+    private fun settle() {
+        val looper = shadowOf(Looper.getMainLooper())
+        repeat(20) {
+            looper.idleFor(java.time.Duration.ofMillis(FetchListState.SEND_MS / 5))
+            Thread.sleep(10)
+        }
+        looper.idle()
+    }
 
     private fun http() = HttpClient(
         MockEngine { request ->
@@ -152,6 +162,71 @@ class FetchListAccountTest {
         account = "[" + saved("w1", "From the website") + "]"
         val activity = launch()
         idleUntil("the website's list on the phone") { "From the website" in titles(activity) }
+    }
+
+    /**
+     * Matt: "I DON'T SEE YOUR UPDATES TO THE LIST ON MY ANDROID APP".
+     * The phone read the account's lists once, when it launched, and
+     * never again while it stayed open. These three are the ways back
+     * to the Fetch page without a restart, and the last is what the
+     * phone did to the account in the meantime.
+     */
+    @Test
+    fun aListSavedElsewhereWhileTheAppIsOpenIsThereWhenFetchIsOpenedAgain() {
+        account = "[" + saved("w1", "From the website") + "]"
+        val activity = launch()
+        idleUntil("the website's list on the phone") { "From the website" in titles(activity) }
+        settle()
+
+        account = "[" + saved("w1", "From the website") + "," + saved("m1", "From the laptop") + "]"
+        activity.setStateForTesting(activity.stateForTesting().navigate(Route(View.LIBRARY)))
+        activity.setStateForTesting(activity.stateForTesting().navigate(Route(View.FETCH)))
+        activity.loadForTesting()
+        idleUntil("the laptop's list on a phone that was already open") { "From the laptop" in titles(activity) }
+    }
+
+    @Test
+    fun comingBackToTheAppReadsTheListsAgain() {
+        account = "[" + saved("w1", "From the website") + "]"
+        val activity = launch()
+        idleUntil("the website's list on the phone") { "From the website" in titles(activity) }
+        settle()
+
+        account = "[" + saved("w1", "From the website", list = "1 Sol Ring") + "]"
+        controllers.last().pause().stop().start().resume()
+        idleUntil("the laptop's change on a phone brought back to the front") {
+            activity.stateForTesting().fetch.saved.singleOrNull()?.list == "1 Sol Ring"
+        }
+    }
+
+    @Test
+    fun readingTheListsSendsNothingBack() {
+        account = "[" + saved("w1", "From the website") + "]"
+        val activity = launch()
+        idleUntil("the website's list on the phone") { "From the website" in titles(activity) }
+        settle()
+        assertTrue(sent.isEmpty(), "the phone sent the lists it had only just read straight back: $sent")
+    }
+
+    @Test
+    fun aTickOnThePhoneDoesNotWriteOverAListChangedElsewhere() {
+        account = "[" + saved("a1", "Alela") + "," + saved("b1", "Bulk") + "]"
+        val activity = launch()
+        idleUntil("both lists on the phone") { titles(activity).containsAll(listOf("Alela", "Bulk")) }
+        settle()
+
+        // The laptop saves Bulk again while the phone sits on Alela.
+        account = "[" + saved("a1", "Alela") + "," + saved("b1", "Bulk", list = "1 Sol Ring") + "]"
+        activity.setStateForTesting(
+            activity.stateForTesting().let { it.copy(fetch = it.fetch.open("a1").tick("Counterspell")) },
+        )
+        idleUntil("the tick to reach the account") { "\"ticked\":[\"Counterspell\"]" in account }
+        assertTrue("1 Sol Ring" in account, "the phone's older copy of Bulk was written over the laptop's: $account")
+        idleUntil("the laptop's Bulk on the phone") {
+            activity.stateForTesting().fetch.saved.firstOrNull { it.id == "b1" }?.list == "1 Sol Ring"
+        }
+        settle()
+        assertEquals(1, sent.size, "one tick was sent more than once: $sent")
     }
 
     @Test

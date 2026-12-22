@@ -425,6 +425,13 @@ data class FetchListState(
      * copy is never written over the account's before it has been read.
      */
     val synced: Boolean = false,
+    /**
+     * The account's lists as this device last read them or sent them.
+     * What [saved] is compared against: a list that differs from its
+     * copy here was changed on this device and has not been sent yet.
+     * See [adopted] and [unsent].
+     */
+    val account: List<SavedFetch> = emptyList(),
 ) {
     fun drafted(text: String) = copy(draft = text, error = null)
 
@@ -533,7 +540,7 @@ data class FetchListState(
         if (list != this.list) copy(checking = false) else copy(result = r, busy = false, checking = false).synced()
 
     /** A fresh list, keeping the saved ones. */
-    fun cleared() = FetchListState(saved = saved, synced = synced)
+    fun cleared() = FetchListState(saved = saved, synced = synced, account = account)
 
     /**
      * The account's saved lists, back from the Worker.
@@ -544,16 +551,62 @@ data class FetchListState(
      * lost. The list open on the page follows its saved copy — ticks
      * made on the other device show — unless Edit is open; one deleted
      * elsewhere stays on the page, unsaved.
+     *
+     * Every read after the first is a merge, list by list, against
+     * [account]. Matt: "I DON'T SEE YOUR UPDATES TO THE LIST ON MY
+     * ANDROID APP". The lists are sent as one set, so a device that
+     * sent its own copy of all of them wrote its older copy of a list
+     * over a newer one saved elsewhere. See [changedHere].
      */
     fun adopted(remote: List<SavedFetch>, merge: Boolean): FetchListState {
         val theirs = remote.map(::unfiled)
         val ids = theirs.map { it.id }.toSet()
-        val all = if (merge) theirs + saved.filter { it.id !in ids } else theirs
+        val all = when {
+            synced -> changedHere(theirs)
+            merge -> theirs + saved.filter { it.id !in ids }
+            else -> theirs
+        }
         val open = openId?.let { id -> all.firstOrNull { it.id == id } }
-        val base = copy(saved = all, synced = true, openId = open?.id)
+        val base = copy(saved = all, synced = true, openId = open?.id, account = theirs)
         return if (open == null || editing != null) base
         else base.copy(list = open.list, title = open.title, result = open.result, ticked = open.ticked, tickedMissing = open.tickedMissing)
     }
+
+    /**
+     * The account's lists with this device's unsent changes laid over
+     * them.
+     *
+     * A list is this device's when it differs from the copy in
+     * [account]: ticked, edited, found again or saved new here since
+     * the last read or send. Every other list is the account's, so one
+     * changed or made elsewhere arrives and one deleted elsewhere
+     * goes. A list deleted here stays deleted.
+     */
+    private fun changedHere(theirs: List<SavedFetch>): List<SavedFetch> {
+        val was = account.associateBy { it.id }
+        val mine = saved.associateBy { it.id }
+        val ids = theirs.map { it.id }.toSet()
+        val kept = theirs.mapNotNull { t ->
+            val m = mine[t.id]
+            val b = was[t.id]
+            when {
+                // Not here: deleted here if it used to be, new there if not.
+                m == null -> t.takeIf { b == null }
+                b != null && m != b -> m
+                else -> t
+            }
+        }
+        // Not on the account: saved here since, or changed here after it was deleted there.
+        val onlyHere = saved.filter { it.id !in ids && was[it.id] != it }
+        return onlyHere + kept
+    }
+
+    /**
+     * Whether a list here differs from the account's copy, so there is
+     * something to send. A read that changed nothing here leaves
+     * nothing to send back.
+     */
+    val unsent: Boolean get() = synced && saved != account
 
     /**
      * Kept under a title. No title, no save — it says so instead.

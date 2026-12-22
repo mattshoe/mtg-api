@@ -200,6 +200,61 @@ class FetchListAccountTest {
         waitFor("the phone's list on the website") { "From the phone" in savedTitles(root) }
     }
 
+    /**
+     * Matt: "I DON'T SEE YOUR UPDATES TO THE LIST ON MY ANDROID APP".
+     * Both shells read the account's lists once, when they started,
+     * and never again while they stayed open. Sibling of Android's
+     * four of the same names.
+     */
+    @Test
+    fun aListSavedElsewhereWhileThePageIsOpenIsThereWhenFetchIsOpenedAgain() = runTest {
+        account = "[" + saved("p1", "From the phone") + "]"
+        val root = mount("#/fetch")
+        waitFor("the phone's list on the website") { "From the phone" in savedTitles(root) }
+        tick(FETCH_SEND_WAIT)
+
+        account = "[" + saved("p1", "From the phone") + "," + saved("m1", "From the laptop") + "]"
+        window.location.hash = "#/library"
+        tick()
+        window.location.hash = "#/fetch"
+        waitFor("the laptop's list on a page that was already open") { "From the laptop" in savedTitles(root) }
+    }
+
+    @Test
+    fun comingBackToTheTabReadsTheListsAgain() = runTest {
+        account = "[" + saved("p1", "From the phone") + "]"
+        val root = mount("#/fetch")
+        waitFor("the phone's list on the website") { "From the phone" in savedTitles(root) }
+        tick(FETCH_SEND_WAIT)
+
+        account = "[" + saved("p1", "From the phone") + "," + saved("m1", "From the laptop") + "]"
+        document.dispatchEvent(Event("visibilitychange"))
+        waitFor("the laptop's list on a tab brought back to the front") { "From the laptop" in savedTitles(root) }
+    }
+
+    @Test
+    fun readingTheListsSendsNothingBack() = runTest {
+        account = "[" + saved("p1", "From the phone") + "]"
+        val root = mount("#/fetch")
+        waitFor("the phone's list on the website") { "From the phone" in savedTitles(root) }
+        tick(FETCH_SEND_WAIT)
+        assertTrue(sent.isEmpty(), "the page sent the lists it had only just read straight back: $sent")
+    }
+
+    @Test
+    fun aTickOnTheWebsiteDoesNotWriteOverAListSavedElsewhere() = runTest {
+        val root = mount("#/fetch")
+        findAndSave(root, "Alela")
+        waitFor("the list to be sent to the account") { account.contains("Alela") }
+        tick(FETCH_SEND_WAIT)
+
+        // The laptop saves a list of its own while this page sits on Alela.
+        account = account.dropLast(1) + "," + saved("m1", "From the laptop") + "]"
+        root.all("[data-fetch-tick]").first().click()
+        waitFor("the tick to reach the account") { "\"ticked\":[\"Counterspell\"]" in account }
+        assertTrue("From the laptop" in account, "this page's older set was written over the laptop's list: $account")
+    }
+
     @Test
     fun aListSavedOnTheWebsiteIsOnTheNextDevice() = runTest {
         val root = mount("#/fetch")
