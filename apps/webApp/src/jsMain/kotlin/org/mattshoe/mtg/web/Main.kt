@@ -52,7 +52,6 @@ import org.mattshoe.mtg.core.DisassembleState
 import org.mattshoe.mtg.core.EntryHistory
 import org.mattshoe.mtg.core.FetchList
 import org.mattshoe.mtg.core.FetchListState
-import org.mattshoe.mtg.core.SavedFetch
 import org.mattshoe.mtg.core.fetchListsFailedToLoad
 import org.mattshoe.mtg.core.fetchListsFailedToSave
 import org.mattshoe.mtg.core.findingFetch
@@ -162,8 +161,10 @@ object MtgApp {
             if (value.fetch.current != was.fetch.current) FetchListState.keep(store, value.fetch.current)
             // And the account's copy, so the phone has them too — once
             // the account's lists have been read, never before.
-            if (value.fetch.synced && value.admin.signedIn && value.fetch.saved != was.fetch.saved) {
-                sendFetchLists(value.fetch.saved)
+            // And only a change made here: lists that have just been
+            // read are not sent straight back. See `FetchListState.unsent`.
+            if (value.admin.signedIn && value.fetch.unsent && value.fetch.saved != was.fetch.saved) {
+                sendFetchLists()
             }
             if (value.toast != null && value.toast != was.toast) fadeToast(value.toast!!)
             // Every write, so whichever path put a commander on screen —
@@ -585,6 +586,13 @@ object MtgApp {
             window.addEventListener(name, { Scroll.theyTookOver() }, js("({passive: true})"))
         }
 
+        // Back at the front: the account's Fetch lists are read again,
+        // so one saved on another device while this tab was hidden is
+        // there. Sibling of Android's `onResume`.
+        document.addEventListener("visibilitychange", {
+            if (document.asDynamic().visibilityState != "hidden") syncFetchLists()
+        })
+
         window.addEventListener("popstate", {
             // An entry this code popped on purpose, closing an overlay
             // by its own X. The overlay is already gone.
@@ -703,8 +711,11 @@ object MtgApp {
      * forgetting this cannot leak a row.
      */
     private fun loadFor(s: AppState) {
-        // The account's lists did not load before: the Fetch page asks again.
-        if (s.view == View.FETCH && !s.fetch.synced) syncFetchLists()
+        // Every visit to Fetch reads the account's lists again. It used
+        // to ask only when the first read had failed, so a list saved
+        // on the laptop never reached a page that was already open.
+        // Matt: "I DON'T SEE YOUR UPDATES TO THE LIST ON MY ANDROID APP".
+        if (s.view == View.FETCH) syncFetchLists()
         if (!s.collectionKnown && s.view in View.COLLECTION) return
         when (s.view) {
             // Only if the rows on screen do not already answer it.
@@ -1053,12 +1064,19 @@ object MtgApp {
      * Every saved list to the account, after a change. A tick is a
      * change, so a run of them is one send: each cancels the one before.
      */
-    private fun sendFetchLists(lists: List<SavedFetch>) {
+    private fun sendFetchLists() {
         fetchSendJob?.cancel()
         fetchSendJob = scope.launch {
             delay(FetchListState.SEND_MS)
             try {
-                api.saveFetchLists(token(), lists)
+                // Read first, and send the account's lists with this
+                // page's changes laid over them. The lists go as one
+                // set, so sending this page's copy of all of them wrote
+                // its older copy of a list over one saved elsewhere
+                // since. See `FetchListState.adopted`.
+                val merged = app.fetch.adopted(api.fetchLists(token()), merge = false).saved
+                api.saveFetchLists(token(), merged)
+                app = app.copy(fetch = app.fetch.adopted(merged, merge = false))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
