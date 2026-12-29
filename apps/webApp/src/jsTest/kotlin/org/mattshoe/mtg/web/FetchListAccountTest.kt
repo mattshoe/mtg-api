@@ -74,7 +74,10 @@ class FetchListAccountTest {
                 }
                 sent += body
                 if (saveFails) return@MockEngine respond("""{"error":"D1 is down"}""", HttpStatusCode.InternalServerError, ok)
-                account = Json.parseToJsonElement(body).jsonObject["lists"].toString()
+                // The Worker's own refusal, `src/fetchLists.js`.
+                val lists = Json.parseToJsonElement(body).jsonObject["lists"]
+                    ?: return@MockEngine respond("""{"error":"send the saved lists as `lists`, an array"}""", HttpStatusCode.BadRequest, ok)
+                account = lists.toString()
                 return@MockEngine respond("""{"ok":true}""", HttpStatusCode.OK, ok)
             }
             val json = when {
@@ -253,6 +256,51 @@ class FetchListAccountTest {
         root.all("[data-fetch-tick]").first().click()
         waitFor("the tick to reach the account") { "\"ticked\":[\"Counterspell\"]" in account }
         assertTrue("From the laptop" in account, "this page's older set was written over the laptop's list: $account")
+    }
+
+    /**
+     * Matt: "i cannot delete the last fetch list, it errors out and
+     * then shows up again on the next launch". Sibling of Android's
+     * two of the same names.
+     */
+    @Test
+    fun theLastListDeletedIsGoneFromTheAccountAndStaysGoneOnTheNextLaunch() = runTest {
+        account = "[" + saved("a1", "Alela") + "]"
+        val root = mount("#/fetch")
+        waitFor("the list on the website") { "Alela" in savedTitles(root) }
+        tick(FETCH_SEND_WAIT)
+
+        root.button("Delete Alela").click()
+        waitFor("the delete to be sent") { sent.isNotEmpty() }
+        tick(FETCH_SEND_WAIT)
+        assertEquals(null, badToast(), "deleting the last list failed")
+        assertEquals("[]", account, "the account still has the deleted list")
+
+        val again = anotherDevice("#/fetch")
+        waitFor("the Fetch page on the next launch") { again.all("#fetch-list").isNotEmpty() }
+        tick(FETCH_SEND_WAIT)
+        assertEquals(emptyList(), savedTitles(again), "the deleted list came back")
+    }
+
+    /** With no lists left there is no next change to send a failed delete with, so the next visit does. */
+    @Test
+    fun aDeleteOfTheLastListThatFailedIsSentAgainWhenFetchIsOpenedAgain() = runTest {
+        account = "[" + saved("a1", "Alela") + "]"
+        val root = mount("#/fetch")
+        waitFor("the list on the website") { "Alela" in savedTitles(root) }
+        tick(FETCH_SEND_WAIT)
+
+        saveFails = true
+        root.button("Delete Alela").click()
+        waitFor("a failure toast") { badToast() != null }
+        assertEquals("Your Fetch lists did not save to your account: D1 is down", badToast()?.removeSuffix("×")?.trim())
+
+        saveFails = false
+        window.location.hash = "#/library"
+        tick()
+        window.location.hash = "#/fetch"
+        waitFor("the delete sent again on the next visit to Fetch") { account == "[]" }
+        assertEquals(emptyList(), savedTitles(root), "the deleted list came back")
     }
 
     @Test

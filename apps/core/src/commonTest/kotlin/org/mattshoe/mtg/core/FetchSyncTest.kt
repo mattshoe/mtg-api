@@ -65,6 +65,17 @@ class FetchSyncTest {
         assertEquals("2 Sol Ring", s.editing, "the edit being typed was thrown away")
     }
 
+    /**
+     * Matt: "i cannot delete the last fetch list, it errors out and
+     * then shows up again on the next launch". No lists left went out
+     * as `{}`, which the Worker refuses.
+     */
+    @Test
+    fun noListsLeftIsStillSentAsLists() {
+        assertEquals("""{"lists":[]}""", FetchListState.encodeAccount(emptyList()),
+            "the last list deleted is sent without `lists`, and the Worker refuses that")
+    }
+
     /** The account's lists read once, the way a running app holds them. */
     private fun read(vararg lists: SavedFetch) = FetchListState().adopted(lists.toList(), merge = false)
 

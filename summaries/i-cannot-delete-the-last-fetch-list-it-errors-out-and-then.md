@@ -1,0 +1,3 @@
+What was wrong: Deleting your last saved Fetch list showed "send the saved lists as `lists`, an array", and the list was back on the next launch.
+Why: With no lists left, the app sent the server an empty message instead of an empty set of lists. The server refused it and kept the list, so the next launch read it back.
+Fix: The app now always sends the set, empty or not. If a delete fails for another reason, like no signal, opening Fetch again sends it again. Before, nothing did once the last list was gone. If you close the app before that, the list still comes back and you delete it again. Phone and website. None of your saved lists were deleted.

@@ -410,6 +410,10 @@ class MainActivity : ComponentActivity() {
             } catch (e: Exception) {
                 app.fetchListsFailedToLoad(e.message ?: "that did not work")
             }
+            // A send that failed goes again. With the last list deleted
+            // there is no next change to carry it, and the list came
+            // back on the next launch.
+            if (app.fetch.unsent) sendFetchLists()
         }
     }
 

@@ -1,5 +1,7 @@
 package org.mattshoe.mtg.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -692,8 +694,14 @@ data class FetchListState(
 
         fun syncedAs(store: Store, account: String) = store.put(SYNCED, account)
 
+        /**
+         * `lists` is always written. A field at its default is left out
+         * otherwise, so deleting the last list sent `{}`, the Worker
+         * refused it, and the list came back on the next launch.
+         */
+        @OptIn(ExperimentalSerializationApi::class)
         @Serializable
-        private data class AccountLists(val lists: List<SavedFetch> = emptyList())
+        private data class AccountLists(@EncodeDefault val lists: List<SavedFetch> = emptyList())
 
         /** `GET /fetch-lists`. A body with no `lists` is none. */
         fun decodeAccount(text: String): List<SavedFetch> =

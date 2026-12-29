@@ -94,7 +94,10 @@ class FetchListAccountTest {
                 }
                 sent += body
                 if (saveFails) return@MockEngine respond("""{"error":"D1 is down"}""", HttpStatusCode.InternalServerError, ok)
-                account = Json.parseToJsonElement(body).jsonObject["lists"].toString()
+                // The Worker's own refusal, `src/fetchLists.js`.
+                val lists = Json.parseToJsonElement(body).jsonObject["lists"]
+                    ?: return@MockEngine respond("""{"error":"send the saved lists as `lists`, an array"}""", HttpStatusCode.BadRequest, ok)
+                account = lists.toString()
                 return@MockEngine respond("""{"ok":true}""", HttpStatusCode.OK, ok)
             }
             val json = when {
@@ -227,6 +230,53 @@ class FetchListAccountTest {
         }
         settle()
         assertEquals(1, sent.size, "one tick was sent more than once: $sent")
+    }
+
+    private fun delete(activity: MainActivity, id: String) =
+        activity.setStateForTesting(activity.stateForTesting().let { it.copy(fetch = it.fetch.delete(id)) })
+
+    /**
+     * Matt: "i cannot delete the last fetch list, it errors out and
+     * then shows up again on the next launch".
+     */
+    @Test
+    fun theLastListDeletedIsGoneFromTheAccountAndStaysGoneOnTheNextLaunch() {
+        account = "[" + saved("a1", "Alela") + "]"
+        val activity = launch()
+        idleUntil("the list on the phone") { "Alela" in titles(activity) }
+        settle()
+
+        delete(activity, "a1")
+        idleUntil("the delete to be sent") { sent.isNotEmpty() }
+        settle()
+        assertEquals(null, activity.stateForTesting().toast, "deleting the last list failed")
+        assertEquals("[]", account, "the account still has the deleted list")
+
+        tearDown()
+        val again = launch()
+        idleUntil("the account's lists on the next launch") { again.stateForTesting().fetch.synced }
+        assertEquals(emptyList(), titles(again), "the deleted list came back")
+    }
+
+    /** With no lists left there is no next change to send a failed delete with, so the next visit does. */
+    @Test
+    fun aDeleteOfTheLastListThatFailedIsSentAgainWhenFetchIsOpenedAgain() {
+        account = "[" + saved("a1", "Alela") + "]"
+        val activity = launch()
+        idleUntil("the list on the phone") { "Alela" in titles(activity) }
+        settle()
+
+        saveFails = true
+        delete(activity, "a1")
+        idleUntil("a failure toast") { activity.stateForTesting().toastFailed }
+        assertEquals("Your Fetch lists did not save to your account: D1 is down", activity.stateForTesting().toast)
+
+        saveFails = false
+        activity.setStateForTesting(activity.stateForTesting().navigate(Route(View.LIBRARY)))
+        activity.setStateForTesting(activity.stateForTesting().navigate(Route(View.FETCH)))
+        activity.loadForTesting()
+        idleUntil("the delete sent again on the next visit to Fetch") { account == "[]" }
+        assertEquals(emptyList(), titles(activity), "the deleted list came back")
     }
 
     @Test
